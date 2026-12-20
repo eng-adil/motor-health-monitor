@@ -2,7 +2,7 @@
 
 const BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC = 'motor-health/a7f3c91e5b24/telemetry';   // same topic as wokwi/sketch/sketch.ino
-const WOKWI_URL = 'https://wokwi.com/';                 // replaced with the saved project link
+const WOKWI_URL = 'https://wokwi.com/projects/483923332824477697';
 const WINDOW_S = 120;                                   // seconds shown on the chart
 const STALE_S = 5;                                      // silence before the page says so
 

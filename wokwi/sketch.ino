@@ -57,25 +57,25 @@ Reading now;
 
 // ---------- sensors ----------
 
-float knob(int pin) { return analogRead(pin) / 4095.0; }
-float noise(float size) { return size * (random(-1000, 1001) / 1000.0); }
+float knob(int pin) { return analogRead(pin) / 4095.0f; }
+float noise(float size) { return size * (random(-1000, 1001) / 1000.0f); }
 
 // The knob sets how strong the fault is. We build 0.5 s of vibration from it
 // (shaft rotation + bearing tone + noise) and measure it the way real firmware would: RMS.
 float vibrationRms(float level, float rpm, bool lineCut) {
-  const int N = 500;
-  const float dt = 0.001;
+  const int N = 250;
+  const float dt = 0.002, PI_F = 3.14159265f;
   const float shaftHz = rpm / 60, bearingHz = 3.05 * shaftHz;   // outer-race tone of a 6202 bearing
   float shaft = 0.14 + (lineCut ? 0.30 : 0), bearing = 1.5 * level;
   float sum = 0, sumSq = 0;
   for (int i = 0; i < N; i++) {
     float t = i * dt;
-    float a = shaft * sin(TWO_PI * shaftHz * t) + bearing * sin(TWO_PI * bearingHz * t) + noise(0.08);
+    float a = shaft * sinf(2 * PI_F * shaftHz * t) + bearing * sinf(2 * PI_F * bearingHz * t) + noise(0.08);
     sum += a;
     sumSq += a * a;
   }
   float mean = sum / N;
-  return sqrt(sumSq / N - mean * mean);
+  return sqrtf(sumSq / N - mean * mean);
 }
 
 // DS18B20 needs 750 ms to measure, so ask now and collect the answer later instead of waiting.
