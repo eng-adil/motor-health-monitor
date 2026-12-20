@@ -62,13 +62,25 @@ button { font: inherit; color: inherit; }
 .panel-title { font-weight: 600; margin-bottom: .55rem; }
 .panel-text { max-width: 42ch; margin-bottom: .75rem; }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; max-width: 25rem; }
-.choices button, .link-button {
+.choices button {
   background: var(--panel); border: 2px solid transparent; border-radius: 8px; padding: .5rem .95rem;
   cursor: pointer; font-weight: 600; color: var(--ink); text-decoration: none; display: inline-block;
 }
-#boards { margin-bottom: .6rem; }
-.choices button:hover, .link-button:hover { border-color: var(--ink); }
+#boards { margin-top: .6rem; }
+#recordings { grid-template-columns: 1fr; max-width: 17rem; }
+.panel-note { margin-top: .75rem; max-width: 46ch; color: var(--ink-2); }
+.choices button:hover { border-color: var(--ink); }
 .choices button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+/* live mode: the simulation on the left, the motor and its verdict on the right */
+.sim iframe { width: 100%; height: 34rem; border: 0; border-radius: 8px; background: #dcdcdc; display: block; margin-bottom: .8rem; }
+.sim .panel-text { margin: 0; max-width: 60ch; }
+.sim a { color: inherit; }
+body[data-mode="live"] .hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 clamp(1.5rem, 3vw, 3rem); }
+body[data-mode="live"] .sim { grid-row: 1 / 3; }
+body[data-mode="live"] .verdict { min-height: 14.5rem; }
+body[data-mode="live"] .verdict h2 { font-size: clamp(1.8rem, 2.6vw, 2.5rem); max-width: 20ch; }
+body[data-mode="live"] .source { margin-bottom: .5rem; }
 
 /* the motor */
 .machine { align-self: end; min-width: 0; }
@@ -182,6 +194,10 @@ footer {
 footer a { color: inherit; }
 
 @media (max-width: 900px) {
+  body[data-mode="live"] .hero { grid-template-columns: minmax(0, 1fr); }
+  body[data-mode="live"] .sim { grid-row: auto; margin-bottom: 1.2rem; }
+  .sim iframe { height: 25rem; }
+  body[data-mode="live"] .verdict { min-height: 0; }
   .hero, .lower, .tech-grid { grid-template-columns: minmax(0, 1fr); }
   .verdict { min-height: 0; }
   .steps { grid-template-columns: 1fr 1fr; }

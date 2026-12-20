@@ -54,5 +54,6 @@
     ["esp:TX", "$serialMonitor:RX", "", []],
     ["esp:RX", "$serialMonitor:TX", "", []]
   ],
+  "serialMonitor": {"display": "never"},
   "dependencies": {}
 }

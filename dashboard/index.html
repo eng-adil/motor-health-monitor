@@ -24,6 +24,12 @@
 
 <main>
   <section class="hero" aria-label="Motor status">
+    <div class="sim" id="panel-live" hidden>
+      <iframe id="sim" title="Simulated motor controller" allow="autoplay; fullscreen"></iframe>
+      <p class="panel-title" id="liveState"></p>
+      <p class="panel-text"><span id="liveHelp"></span> <a id="wokwiLink" target="_blank" rel="noopener">Open it in Wokwi</a></p>
+      <div class="choices" id="boards" role="group" aria-label="Boards" hidden></div>
+    </div>
     <div class="verdict">
       <p class="source" id="source"></p>
       <div id="announce" aria-live="polite">
@@ -37,15 +43,10 @@
         <p class="panel-title" id="demoTitle">Pick a situation and watch the motor</p>
         <div class="choices" role="group" aria-labelledby="demoTitle" id="scenarios"></div>
       </div>
-      <div class="panel" id="panel-live" hidden>
-        <p class="panel-title" id="liveState"></p>
-        <p class="panel-text" id="liveHelp"></p>
-        <div class="choices" id="boards" role="group" aria-label="Boards" hidden></div>
-        <a class="link-button" id="wokwiLink" target="_blank" rel="noopener">Open the simulation</a>
-      </div>
       <div class="panel" id="panel-real" hidden>
         <p class="panel-title" id="realTitle">Pick a recording and see what the AI says</p>
         <div class="choices" role="group" aria-labelledby="realTitle" id="recordings"></div>
+        <p class="panel-note">These were measured on a university test motor and shared online. They are played back here, not live.</p>
       </div>
     </div>
 
@@ -110,8 +111,8 @@
     </aside>
     <aside class="alerts" id="aiBox" hidden>
       <h3>How sure is the AI?</h3>
-      <dl id="probs"></dl>
-      <p class="empty">Tested on recordings it was not trained on. "Very sure" is not the same as "right", which is why we test it with a motor that is switched off.</p>
+      <dl id="probs"><div><dt>A power line is dead</dt><dd id="sure"></dd><i id="sureBar"></i></div></dl>
+      <p class="empty">The AI checks the power lines only. It learned from other recordings in the same dataset and had never seen this one.</p>
     </aside>
   </section>
 
@@ -123,7 +124,7 @@
       <li><strong>Send</strong>It sends one small message per second over Wi-Fi, using MQTT.</li>
       <li><strong>Explain</strong>This page turns the message into a sentence and an action.</li>
     </ol>
-    <p>The live simulation and guided demo use simulated readings and demo limits, not certified industrial ones. The AI works only on the real recordings. It does not judge the simulation.</p>
+    <p>The live simulation and guided demo use simulated readings and demo limits, not certified industrial ones. The AI works only on the recordings from the dataset. It does not judge the simulation.</p>
     <div class="tech-grid">
       <div>
         <h4>Latest message</h4>
@@ -141,8 +142,8 @@
 </main>
 
 <footer>
-  <p>Built by Mohammad Adil Abdulrashid and Muzammil Shehbaz. Student skills demo, not a safety device.</p>
-  <p>Real recordings: Thomas et al. (2025), <a href="https://doi.org/10.6084/m9.figshare.27216219" rel="noopener">Motor Fault Detection Data</a>, CC BY 4.0, shortened.</p>
+  <p>Built by Mohammad Adil Abdulrashid and Muzammil Shehbaz.</p>
+  <p>Dataset: Thomas et al. (2025), <a href="https://doi.org/10.6084/m9.figshare.27216219" rel="noopener">Motor Fault Detection Data</a>, CC BY 4.0, shortened.</p>
 </footer>
 
 <script src="mqtt.min.js"></script>

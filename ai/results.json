@@ -1,44 +1,13 @@
 {
-  "later_parts": {
-    "correct": 263,
-    "total": 263,
-    "percent": 100.0
-  },
-  "dead_line_new_recording": {
+  "new_recording": {
     "correct": 797,
     "total": 797,
     "percent": 100.0
   },
-  "bearing_new_load": {
-    "correct": 200,
-    "total": 200,
+  "new_motor": {
+    "correct": 797,
+    "total": 797,
     "percent": 100.0
   },
-  "says_damaged_bearing": {
-    "healthy_running": {
-      "times": 0,
-      "total": 100,
-      "percent": 0.0
-    },
-    "damaged_running": {
-      "times": 100,
-      "total": 100,
-      "percent": 100.0
-    },
-    "healthy_switched_off": {
-      "times": 0,
-      "total": 34,
-      "percent": 0.0
-    },
-    "damaged_switched_off": {
-      "times": 39,
-      "total": 39,
-      "percent": 100.0
-    }
-  },
-  "slices": {
-    "train": 474,
-    "test": 263,
-    "seconds_each": 0.2
-  }
+  "seconds_per_slice": 0.2
 }

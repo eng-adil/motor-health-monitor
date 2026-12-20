@@ -1,7 +1,7 @@
 'use strict';
 
 const BROKER = 'wss://broker.emqx.io:8084/mqtt';
-const TOPIC = 'motor-health/a7f3c91e5b24/telemetry';   // same topic as wokwi/sketch/sketch.ino
+const TOPIC = 'motor-health/a7f3c91e5b24/telemetry';   // same topic as wokwi/sketch.ino
 const WOKWI_URL = 'https://wokwi.com/projects/483923332824477697';
 const WINDOW_S = 120;                                   // seconds shown on the chart
 const STALE_S = 5;                                      // silence before the page says so
@@ -106,7 +106,7 @@ function drawReadings(msg) {
     b.querySelector('.num').textContent = show(key, v);
     b.querySelector('small').textContent = v == null ? '' : metric.unit;
     const dead = msg && key === 'cur' && lineIsDead(msg);
-    b.querySelector('.r-state').textContent = !msg ? 'Waiting' : v == null ? (mode === 'real' ? 'Not recorded' : 'No signal')
+    b.querySelector('.r-state').textContent = !msg ? 'Waiting' : v == null ? (mode === 'real' ? (key === 'vib' ? 'Not used' : 'Not in the dataset') : 'No signal')
       : dead ? 'One line at 0 A'
       : mode === 'real' ? 'Measured'
       : { ok: 'Normal', warn: key === 'rpm' ? 'Low' : 'High', fault: key === 'rpm' ? 'Too low' : 'Too high' }[lv];
@@ -209,13 +209,13 @@ function render() {
     if ($('boards').childElementCount !== ids.length) choices('boards', ids.map(id => [id, `Board ${id}`]), id => { showBoard(id); render(); });
     press('boards', board);
     $('boards').hidden = !ids.length;
-    $('liveHelp').textContent = stale ? 'Open the simulation and press its green play button. Readings appear here after it joins Wi-Fi.'
+    $('liveHelp').textContent = stale ? 'Press the green play button in the simulation. The first reading takes about 20 seconds.'
       : boards.size > 1 ? 'Several simulations are running. Pick the board number shown on your small screen.'
-      : 'Keep both windows visible. Turn a knob or flip the switch, and watch this page react.';
+      : 'Turn a knob, click the temperature sensor, or slide the switch, and watch the motor react. Your board number is on its small screen.';
   }
   if (stale) {
-    verdict('wait', last ? [`No readings for ${Math.round(silent)} seconds`, 'Check that the simulation is still running.', 'Old readings are never shown as if they were live.']
-      : ['Waiting for the motor', 'Start the simulation to see live readings.', 'Prefer not to? The guided demo works by itself.']);
+    verdict('wait', last ? [`No readings for ${Math.round(silent)} seconds`, 'Check that the simulation is still running and on screen.', 'Old readings are never shown as if they were live.']
+      : ['Waiting for the motor', 'Press the green play button in the simulation.', 'Prefer not to? The guided demo works by itself.']);
     drawMotor(null); drawReadings(null);
   } else {
     verdict(last.status, WORDS[`${last.status} ${last.cause}`]);
@@ -225,46 +225,36 @@ function render() {
 }
 
 // ---------- real motor data ----------
-// Each recording: what really happened, and how far the AI's answer can be trusted.
+// Each recording: the true answer, and what the chart shows.
 const TRUTH = {
-  healthy: { deadLine: false, bearing: false, action: 'Right. Nothing was wrong with this motor.', why: 'The researchers set up every test themselves, so the true answer is known.' },
-  phase: { deadLine: true, bearing: false, action: 'Right, and you can trust this one.', why: 'The chart shows it: no current flows in the middle power line.' },
-  bearing: { deadLine: false, bearing: true, action: 'Right, but do not trust this answer yet.', why: 'Try the trick test to see why.' },
-  off: { deadLine: false, bearing: false, action: 'Wrong. This motor was switched off.', why: 'A still motor cannot show a bearing fault. The AI learned to recognise the recording, not the bearing.' },
+  ok: { dead: false, action: 'Right. Current flows in all three lines.', why: 'The chart shows a steady wave in the middle line.' },
+  lost: { dead: true, action: 'Right. The middle line was cut while the motor was running.', why: 'The chart is flat, so no current flows in that line.' },
+  start: { dead: true, action: 'Right. The motor could not start without its middle line.', why: 'The chart is flat, so no current flows in that line.' },
 };
 const NO_LIMITS = { vib: [1e9, 1e9], temp: [1e9, 1e9], cur: [1e9, 1e9], rpm: [0, 0] };
-const WAVE = {
-  vibration: { title: 'Vibration during a tenth of a second', unit: 'g', digits: 2, axis: [-0.10, -0.05, 0, 0.05, 0.10] },
-  current: { title: 'Current in the middle power line', unit: 'A', digits: 1, axis: [-0.8, -0.4, 0, 0.4, 0.8] },
-};
 
 function renderReal() {
-  document.body.classList.toggle('stopped', record?.id === 'off');
+  document.body.classList.toggle('stopped', record?.id === 'start');
   if (!record) {
     verdict('wait', ['Loading the recordings', 'This takes a moment.', '']);
     drawMotor(null); drawReadings(null); $('plot').replaceChildren(); return;
   }
-  const r = record, truth = TRUTH[r.id], deadLine = r.dead_line > 0.5, bearing = r.bearing > 0.5;
-  const right = deadLine === truth.deadLine && bearing === truth.bearing;
-  const says = [bearing && 'damaged bearing', deadLine && 'dead power line'].filter(Boolean).join(' and ') || 'healthy';
-  verdict(!right ? 'sensor' : deadLine || bearing ? 'fault' : 'ok', [`The AI says: ${says}`, truth.action, truth.why], right ? 'The AI is right' : 'The AI is wrong');
-  const msg = { vib: r.vib, temp: null, cur: r.cur, rpm: null, lim: NO_LIMITS };
-  selected = r.chart === 'current' ? 'cur' : 'vib';
+  const r = record, truth = TRUTH[r.id], dead = r.dead_line > 0.5, right = dead === truth.dead;
+  verdict(dead ? 'fault' : 'ok', [`The AI says: ${dead ? 'a power line is dead' : 'all power lines work'}`, right ? truth.action : 'Wrong. The AI missed this one.', truth.why]);
+  const msg = { vib: null, temp: null, cur: r.cur, rpm: null, lim: NO_LIMITS };
+  selected = 'cur';
   drawMotor(msg); drawReadings(msg);
-  const w = WAVE[r.chart], last = r.wave.length - 1;
-  $('chartTitle').textContent = w.title;
-  $('chartNote').textContent = 'A real recording from a university test motor.';
+  const last = r.wave.length - 1;
+  $('chartTitle').textContent = 'Current in the middle power line';
+  $('chartNote').textContent = 'A tenth of a second from the dataset.';
   drawChart({
-    points: r.wave.map((y, i) => ({ x: i, y, value: `${y.toFixed(3)} ${w.unit}`, label: `at ${Math.round(i / last * 100)} ms` })),
-    x0: 0, x1: last, axis: w.axis, limit: null,
+    points: r.wave.map((y, i) => ({ x: i, y, value: `${y.toFixed(2)} A`, label: `at ${Math.round(i / last * 100)} ms` })),
+    x0: 0, x1: last, axis: [-0.8, -0.4, 0, 0.4, 0.8], limit: null,
     xTicks: [[0, '0 ms', 'start'], [last / 2, '50 ms', 'middle'], [last, '100 ms', 'end']],
-    fmt: v => v.toFixed(w.digits),
+    fmt: v => v.toFixed(1),
   });
-  $('probs').replaceChildren(...[['Dead power line', r.dead_line], ['Damaged bearing', r.bearing]].map(([label, p]) => {
-    const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'), bar = document.createElement('i');
-    dt.textContent = label; dd.textContent = `${Math.round(p * 100)}%`; bar.style.setProperty('--p', `${p * 100}%`);
-    d.append(dt, dd, bar); return d;
-  }));
+  $('sure').textContent = `${Math.round(r.dead_line * 100)}%`;
+  $('sureBar').style.setProperty('--p', `${r.dead_line * 100}%`);
 }
 
 async function loadReplay() {
@@ -313,7 +303,7 @@ function connect() {
   client.on('error', () => {});   // the page already shows "Connecting" and the library retries
 }
 
-const SOURCE = { demo: 'Guided demo with simulated readings', live: 'Live readings from a simulated ESP32-S3', real: 'Real recordings, judged by our AI' };
+const SOURCE = { demo: 'Guided demo with simulated readings', live: 'Live readings from a simulated ESP32-S3', real: 'Recordings from a public dataset. No motor is connected.' };
 
 function setMode(next) {
   mode = next;
@@ -329,7 +319,10 @@ function setMode(next) {
   for (const b of $('readings').children) b.disabled = next === 'real';
   window.history.replaceState(null, '', `#${next}`);
   if (next === 'demo') { Demo.start(receive); press('scenarios', 'healthy'); }
-  if (next === 'live') connect();
+  if (next === 'live') {
+    connect();
+    if (!$('sim').src) $('sim').src = `${WOKWI_URL}?view=diagram`;   // loaded once, only when needed
+  }
   render();
   if (next === 'real') loadReplay();
 }
