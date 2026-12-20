@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motor Health Monitor</title>
+<meta name="description" content="Motors show signs before they fail. This page reads those signs, explains them in plain words, and says what to do.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='5' y='1' width='6' height='4' rx='1' fill='%23c8382b'/%3E%3Crect x='5' y='6' width='6' height='4' fill='%23e3a008'/%3E%3Crect x='5' y='11' width='6' height='4' rx='1' fill='%231f8a5b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-status="ok" data-mode="demo">
+
+<header class="top">
+  <h1>Motor Health Monitor</h1>
+  <div class="modes" role="group" aria-label="Where the readings come from">
+    <button type="button" data-mode="demo">Guided demo</button>
+    <button type="button" data-mode="live">Live simulation</button>
+    <button type="button" data-mode="real">Real motor data</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-label="Motor status">
+    <div class="verdict">
+      <p class="source" id="source"></p>
+      <div id="announce" aria-live="polite">
+        <p class="state"><svg class="state-icon" viewBox="0 0 24 24" aria-hidden="true"><path id="stateIcon"/></svg><span id="stateWord"></span></p>
+        <h2 id="headline"></h2>
+        <p class="action" id="action"></p>
+      </div>
+      <p class="why" id="why"></p>
+
+      <div class="panel" id="panel-demo">
+        <p class="panel-title" id="demoTitle">Pick a situation and watch the motor</p>
+        <div class="choices" role="group" aria-labelledby="demoTitle" id="scenarios"></div>
+      </div>
+      <div class="panel" id="panel-live" hidden>
+        <p class="panel-title" id="liveState"></p>
+        <p class="panel-text" id="liveHelp"></p>
+        <a class="link-button" id="wokwiLink" target="_blank" rel="noopener">Open the simulation</a>
+      </div>
+      <div class="panel" id="panel-real" hidden>
+        <p class="panel-title" id="realTitle">Pick a recording and see what the AI says</p>
+        <div class="choices" role="group" aria-labelledby="realTitle" id="recordings"></div>
+      </div>
+    </div>
+
+    <div class="machine">
+      <svg class="motor" viewBox="0 0 640 300" role="img" aria-label="Drawing of an electric motor with four sensors and a signal light">
+        <rect class="floor" x="0" y="256" width="640" height="3"/>
+        <g class="wires" fill="none" stroke-width="5">
+          <path d="M0 48H196V66" stroke="#7a4a2b"/>
+          <g class="wire-b"><path d="M0 60H92" stroke="#1d2a30"/><path class="wire-b-join" d="M92 60H120" stroke="#1d2a30"/><path d="M120 60H208V66" stroke="#1d2a30"/></g>
+          <path d="M0 72H172" stroke="#7d8b92"/>
+        </g>
+        <g class="shaker">
+          <path class="foot" d="M120 236h60l8 20h-76zM268 236h60l8 20h-76z"/>
+          <path class="cover" d="M112 112h-22q-16 0-16 18v86q0 18 16 18h22z"/>
+          <path class="vents" d="M84 134v78M93 130v86M102 128v90"/>
+          <rect class="body" x="112" y="100" width="218" height="140" rx="6"/>
+          <path class="fins" d="M112 116h218M112 130h218M112 144h218M112 198h218M112 212h218M112 226h218"/>
+          <rect class="plate" x="222" y="154" width="84" height="34" rx="2"/>
+          <path class="plate-lines" d="M230 163h50M230 171h66M230 179h38"/>
+          <rect class="heat" x="112" y="100" width="218" height="140" rx="6"/>
+          <rect class="box" x="164" y="64" width="84" height="38" rx="3"/>
+          <path class="box-line" d="M164 74h84"/>
+          <path class="bell" d="M330 108h14q22 8 26 34v56q-4 26-26 34h-14z"/>
+          <rect class="shaft" x="370" y="160" width="116" height="20"/>
+          <g clip-path="url(#discClip)">
+            <rect class="disc" x="486" y="118" width="36" height="104"/>
+            <g class="spin"><path class="disc-marks" d="M486 66h36M486 92h36M486 118h36M486 144h36M486 170h36M486 196h36M486 222h36"/></g>
+          </g>
+          <rect class="shaft" x="522" y="163" width="22" height="14"/>
+        </g>
+        <clipPath id="discClip"><rect x="486" y="118" width="36" height="104" rx="5"/></clipPath>
+        <g class="tower">
+          <rect class="pole" x="594" y="140" width="8" height="116"/>
+          <rect class="lamp lamp-fault" x="582" y="50" width="32" height="30" rx="5"/>
+          <rect class="lamp lamp-warn" x="582" y="82" width="32" height="28"/>
+          <rect class="lamp lamp-ok" x="582" y="112" width="32" height="28"/>
+        </g>
+        <g class="leads">
+          <path d="M24 60V300M184 170V300M344 170V300M504 170V300"/>
+          <circle cx="24" cy="60" r="7"/><circle cx="184" cy="170" r="7"/><circle cx="344" cy="170" r="7"/><circle cx="504" cy="170" r="7"/>
+        </g>
+      </svg>
+      <div class="readings" id="readings" role="group" aria-label="Sensor readings. Select one to see its chart."></div>
+    </div>
+  </section>
+
+  <section class="lower">
+    <div class="trend">
+      <div class="trend-head">
+        <h3 id="chartTitle"></h3>
+        <p id="chartNote"></p>
+      </div>
+      <div class="chart" id="chart" tabindex="0" role="img" aria-labelledby="chartTitle chartNote">
+        <svg id="plot" aria-hidden="true"></svg>
+        <div class="tip" id="tip" hidden><strong></strong><span></span></div>
+      </div>
+    </div>
+    <aside class="alerts" id="alertsBox">
+      <h3 id="alertsTitle">Recent alerts</h3>
+      <ol id="alerts"></ol>
+      <p class="empty" id="alertsEmpty">No alerts yet. Changes in the motor's health will be listed here.</p>
+    </aside>
+    <aside class="alerts" id="aiBox" hidden>
+      <h3>How sure is the AI?</h3>
+      <dl id="probs"></dl>
+      <p class="empty">Tested on recordings it was not trained on. "Very sure" is not the same as "right", which is why we test it with a motor that is switched off.</p>
+    </aside>
+  </section>
+
+  <details class="tech">
+    <summary>How it works</summary>
+    <ol class="steps">
+      <li><strong>Sense</strong>An ESP32-S3 microcontroller reads temperature, vibration, load and the three power lines.</li>
+      <li><strong>Decide</strong>It compares each reading with its limits. A problem must last 3 seconds before the status changes.</li>
+      <li><strong>Send</strong>It sends one small message per second over Wi-Fi, using MQTT.</li>
+      <li><strong>Explain</strong>This page turns the message into a sentence and an action.</li>
+    </ol>
+    <p>The live simulation and guided demo use simulated readings and demo limits, not certified industrial ones. The AI works only on the real recordings. It does not judge the simulation.</p>
+    <div class="tech-grid">
+      <div>
+        <h4>Latest message</h4>
+        <pre id="raw">No message yet</pre>
+      </div>
+      <div>
+        <h4>Last 10 readings</h4>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Time</th><th>Current (A)</th><th>Temperature (°C)</th><th>Vibration (g RMS)</th><th>Speed (rpm)</th><th>Status</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </details>
+</main>
+
+<footer>
+  <p>Built by Mohammad Adil Abdulrashid and Muzammil Shehbaz. Student skills demo, not a safety device.</p>
+  <p>Real recordings: Thomas et al. (2025), <a href="https://doi.org/10.6084/m9.figshare.27216219" rel="noopener">Motor Fault Detection Data</a>, CC BY 4.0, shortened.</p>
+</footer>
+
+<script src="mqtt.min.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
