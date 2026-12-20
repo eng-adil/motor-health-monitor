@@ -12,7 +12,7 @@ Motors show signs before they fail. We read those signs, explain them in plain w
 2. Click **Worn bearing** and watch the motor.
 3. Read the big sentence. It tells you what is wrong and what to do.
 
-To run it live, open the [simulated controller](https://wokwi.com/projects/483923332824477697), press play, and choose **Live simulation** on the dashboard. Keep both windows visible, because browsers pause hidden ones.
+To run it live, choose **Live simulation** and press the green play button. The simulated controller runs inside the page, and the first reading takes about 20 seconds. Keep the page on screen, because browsers pause hidden ones. You can also open the [simulation in Wokwi](https://wokwi.com/projects/483923332824477697).
 
 ## How it works
 
@@ -22,14 +22,20 @@ To run it live, open the [simulated controller](https://wokwi.com/projects/48392
 |---|---|
 | `wokwi/` | ESP32-S3 firmware and circuit. Networking runs on its own core, so a Wi-Fi problem cannot delay the alarm. |
 | `dashboard/` | The web page, in plain HTML, CSS and JavaScript. It checks every message before using it. |
-| `ai/` | Two Random Forest models trained on real motor recordings, with the tests and results. |
+| `ai/` | A small Random Forest model that spots a dead power line, with its tests and results. |
 
-## What the AI can and cannot do
+## The AI check
 
-![The AI says damaged bearing for 0% of healthy motor data, 100% of damaged motor data, and 100% of data with the damaged motor switched off](ai/results.png)
+This part is **not connected to a motor**. It plays back real recordings from a public dataset, measured on a university test motor. For each one, the AI answers one question: is a power line dead?
 
-- **Dead power line:** 100% correct on recordings it had never seen. The current in that line really drops to zero, so the answer makes sense.
-- **Damaged bearing:** also 100% correct on a load it had never seen, but do not trust it yet. It gave the same answer when the motor was switched off, so it learned to recognise the recording, not the bearing.
+![Bar chart from real recordings. All lines working: 0.5 A in each line. Middle line dead: 0.5, 0.0 and 0.5 A](ai/results.png)
+
+| Test | Correct answers |
+|---|---|
+| Recordings it had never seen | 100% (797 of 797) |
+| A motor it had never seen | 100% (797 of 797) |
+
+The answer makes sense: when a line dies, its current drops to zero while the other two keep working.
 
 To repeat our results, download the ten `.mat` recordings, name them `file_1.mat` to `file_10.mat`, then run:
 
@@ -40,13 +46,13 @@ python ai/train.py <folder with the recordings>
 
 ## Limits
 
-- The live readings are simulated, and the warning limits are demo values. This is not a safety device.
-- The AI runs on the real recordings only. It does not judge the simulation.
-- The recordings cover one healthy motor and one damaged motor.
+- The live readings are simulated, and the warning limits are demo values.
+- The AI checks power lines only, and only on the recordings. It does not judge the simulation.
+- The dataset covers only two motors.
 - The live link uses a public test server, so anyone could read or send messages. No personal data is sent.
 
 ## Credits
 
 Built by Mohammad Adil Abdulrashid and Muzammil Shehbaz.
 
-Real recordings: Thomas, K. et al. (2025), [Motor Fault Detection Data](https://doi.org/10.6084/m9.figshare.27216219), Figshare, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `dashboard/replay.json` holds four shortened excerpts.
+Dataset: Thomas, K. et al. (2025), [Motor Fault Detection Data](https://doi.org/10.6084/m9.figshare.27216219), Figshare, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `dashboard/replay.json` holds three shortened excerpts.
