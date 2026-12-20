@@ -1,8 +1,8 @@
-# Voice-over script (85 seconds)
+# Video transcript
 
-Play `demo.mp4` and read each line when its time comes up. Speak slowly. The video also works without sound.
+The words spoken in `demo.mp4`. The background music was made for this video.
 
-| Time | Say |
+| Time | Words |
 |---|---|
 | 0:00 | Motors show signs before they fail. We read them, and say what to do. |
 | 0:05 | On the left is a simulated motor controller. On the right, our dashboard. |
