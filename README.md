@@ -2,7 +2,7 @@
 
 Motors show signs before they fail. We read those signs, explain them in plain words, and say what to do.
 
-**[Open the live dashboard](https://eng-adil.github.io/motor-health-monitor/)**, [watch the 85-second video](https://eng-adil.github.io/motor-health-monitor/docs/demo.mp4), or [read the one-page report](docs/report.pdf).
+**[Open the live dashboard](https://eng-adil.github.io/motor-health-monitor/)**, [watch the 55-second video](https://eng-adil.github.io/motor-health-monitor/docs/demo.mp4), or [read the one-page report](docs/report.pdf).
 
 ![Dashboard saying the motor is shaking badly and should be stopped](docs/dashboard.png)
 
