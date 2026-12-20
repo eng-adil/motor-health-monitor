@@ -52,6 +52,7 @@ function level(key, msg) {
 const CAUSE_METRIC = { vibration: 'vib', temperature: 'temp', load: 'cur', phase: 'cur' };
 
 // ---------- state ----------
+let boards = new Map(), board = null;   // live boards seen lately, and the one being shown
 let mode, selected = 'vib', history = [], alerts = [], lastKey = '', lastAt = 0, client = null, replay = null, record = null, hover = null;
 
 // ---------- message check: the broker is public, so trust nothing ----------
@@ -60,7 +61,7 @@ function parse(text) {
   let m; try { m = JSON.parse(text); } catch { return null; }
   const num = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi;
   const pair = p => Array.isArray(p) && p.length === 2 && p.every(v => num(v, 0, 10000));
-  const good = m && m.v === 1 && WORDS[`${m.status} ${m.cause}`] && num(m.vib, 0, 20) && (m.temp === null || num(m.temp, -55, 200))
+  const good = m && m.v === 1 && /^[0-9A-F]{4}$/.test(m.id) && WORDS[`${m.status} ${m.cause}`] && num(m.vib, 0, 20) && (m.temp === null || num(m.temp, -55, 200))
     && Array.isArray(m.cur) && m.cur.length === 3 && m.cur.every(a => num(a, 0, 100)) && num(m.rpm, 0, 10000)
     && m.lim && ['vib', 'temp', 'cur', 'rpm'].every(k => pair(m.lim[k]));
   return good ? m : null;
@@ -203,8 +204,13 @@ function render() {
   const last = history.at(-1)?.msg, silent = (Date.now() - lastAt) / 1000, stale = !last || silent > STALE_S;
   if (mode === 'live') {
     const connected = client?.connected;
-    $('liveState').textContent = !connected ? 'Connecting to the message service…' : stale ? 'Connected, waiting for the simulation' : 'Receiving live readings';
+    $('liveState').textContent = !connected ? 'Connecting to the message service…' : stale ? 'Connected, waiting for the simulation' : `Receiving live readings from board ${board}`;
+    const ids = boards.size > 1 ? [...boards.keys()].sort() : [];
+    if ($('boards').childElementCount !== ids.length) choices('boards', ids.map(id => [id, `Board ${id}`]), id => { showBoard(id); render(); });
+    press('boards', board);
+    $('boards').hidden = !ids.length;
     $('liveHelp').textContent = stale ? 'Open the simulation and press its green play button. Readings appear here after it joins Wi-Fi.'
+      : boards.size > 1 ? 'Several simulations are running. Pick the board number shown on your small screen.'
       : 'Keep both windows visible. Turn a knob or flip the switch, and watch this page react.';
   }
   if (stale) {
@@ -284,13 +290,25 @@ function choices(box, items, pick) {
 }
 const press = (box, id) => { for (const b of $(box).children) b.setAttribute('aria-pressed', b.dataset.id === id); };
 
+// Several people may run the simulation at once. Show one board at a time and never mix them.
+function fromBoard(msg) {
+  boards.set(msg.id, Date.now());
+  for (const [id, seen] of boards) if (Date.now() - seen > STALE_S * 2000) boards.delete(id);
+  if (!boards.has(board)) showBoard(msg.id);
+  if (msg.id === board) receive(msg);
+}
+
+function showBoard(id) {
+  board = id; history = []; alerts = []; lastKey = ''; lastAt = 0;
+}
+
 function connect() {
   if (client) return;
   client = mqtt.connect(BROKER, { reconnectPeriod: 3000, connectTimeout: 10000, clientId: `mhm-page-${Math.random().toString(16).slice(2, 10)}` });
   client.on('connect', () => client.subscribe(TOPIC));
   client.on('message', (_, payload) => {
     const msg = mode === 'live' && parse(payload.toString());
-    if (msg) receive(msg);
+    if (msg) fromBoard(msg);
   });
   client.on('error', () => {});   // the page already shows "Connecting" and the library retries
 }
@@ -301,7 +319,7 @@ function setMode(next) {
   mode = next;
   Demo.stop();
   if (next !== 'live' && client) { client.end(true); client = null; }
-  history = []; alerts = []; lastKey = ''; lastAt = 0; hover = null;
+  history = []; alerts = []; lastKey = ''; lastAt = 0; hover = null; boards.clear(); board = null;
   document.body.dataset.mode = next;
   document.body.classList.remove('stopped');
   $('source').textContent = SOURCE[next];

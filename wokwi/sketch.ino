@@ -50,6 +50,7 @@ U8G2_SSD1306_128X64_NONAME_F_HW_I2C screen(U8G2_R0, U8X8_PIN_NONE);
 
 QueueHandle_t outbox;                // holds only the newest message
 volatile bool online = false;
+char boardId[5];                     // random, so two people running the simulation do not get mixed up
 const Verdict* current = &HEALTHY;   // the status being shown
 const Verdict* candidate = &HEALTHY; // the status waiting for its 3 seconds
 unsigned long candidateSince = 0;
@@ -160,7 +161,9 @@ void showStatus() {
   screen.drawStr(0, 22, current->line1);
   screen.setFont(u8g2_font_helvR10_tr);
   screen.drawStr(0, 42, current->line2);
-  screen.drawStr(0, 62, online ? "Dashboard: online" : "Dashboard: offline");
+  char line3[24];
+  snprintf(line3, sizeof line3, "Board %s %s", boardId, online ? "online" : "offline");
+  screen.drawStr(0, 62, line3);
   screen.sendBuffer();
 }
 
@@ -170,9 +173,9 @@ void queueMessage() {
   static unsigned long seq = 0;
   static char msg[400];
   snprintf(msg, sizeof msg,
-    "{\"v\":1,\"id\":\"wokwi\",\"seq\":%lu,\"status\":\"%s\",\"cause\":\"%s\",\"vib\":%.3f,\"temp\":%s,"
+    "{\"v\":1,\"id\":\"%s\",\"seq\":%lu,\"status\":\"%s\",\"cause\":\"%s\",\"vib\":%.3f,\"temp\":%s,"
     "\"cur\":[%.2f,%.2f,%.2f],\"rpm\":%.0f,\"lim\":{\"vib\":[%.2f,%.2f],\"temp\":[%.0f,%.0f],\"cur\":[%.1f,%.1f],\"rpm\":[%.0f,%.0f]}}",
-    seq++, current->status, current->cause, now.vib, temp, now.cur[0], now.cur[1], now.cur[2], now.rpm,
+    boardId, seq++, current->status, current->cause, now.vib, temp, now.cur[0], now.cur[1], now.cur[2], now.rpm,
     VIB_LIMIT[0], VIB_LIMIT[1], TEMP_LIMIT[0], TEMP_LIMIT[1], CUR_LIMIT[0], CUR_LIMIT[1], RPM_LIMIT[0], RPM_LIMIT[1]);
   xQueueOverwrite(outbox, msg);
   Serial.println(msg);
@@ -203,6 +206,7 @@ void networkTask(void*) {
 
 void setup() {
   Serial.begin(115200);
+  snprintf(boardId, sizeof boardId, "%04X", (unsigned)(esp_random() & 0xFFFF));
   pinMode(PIN_LINE_B, INPUT_PULLUP);
   for (int pin : {PIN_RED, PIN_AMBER, PIN_GREEN, PIN_BUZZER}) pinMode(pin, OUTPUT);
   Wire.begin(PIN_SDA, PIN_SCL);

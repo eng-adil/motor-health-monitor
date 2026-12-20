@@ -66,6 +66,7 @@ button { font: inherit; color: inherit; }
   background: var(--panel); border: 2px solid transparent; border-radius: 8px; padding: .5rem .95rem;
   cursor: pointer; font-weight: 600; color: var(--ink); text-decoration: none; display: inline-block;
 }
+#boards { margin-bottom: .6rem; }
 .choices button:hover, .link-button:hover { border-color: var(--ink); }
 .choices button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 
